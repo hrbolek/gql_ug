@@ -14,9 +14,7 @@ from uoishelpers.resolvers import (
 
     # Insert,
     InsertError,
-    Insert,
     UpdateError,
-    Update,
     DeleteError,
     Delete
 

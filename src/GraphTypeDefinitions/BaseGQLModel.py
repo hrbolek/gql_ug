@@ -8,12 +8,13 @@ import strawberry.types
 from uoishelpers.gqlpermissions import OnlyForAuthentized
 
 IDType = uuid.UUID
-UserGQLModel = typing.Annotated["UserGQLModel", strawberry.lazy(".userGQLModel")]
-RBACObjectGQLModel = typing.Annotated["RBACObjectGQLModel", strawberry.lazy(".RBACObjectGQLModel")]
+UserGQLModel = typing.Annotated["UserGQLModel", strawberry.lazy(".Domain_UG.UserGQLModel")]
+RBACObjectGQLModel = typing.Annotated["RBACObjectGQLModel", strawberry.lazy(".Domain_UG.RBACObjectGQLModel")]
 
 
 from strawberry.federation.schema_directive import schema_directive, Location
 from strawberry.directive import DirectiveLocation
+from src.GraphTypeDefinitions.ApplicationInfo import ApplicationInfo
 @schema_directive(
     repeatable=True,
     compose=True,
@@ -29,7 +30,7 @@ class Relation:
     field: str = "id"
 
 @classmethod
-async def resolve_reference(cls, info: strawberry.types.Info, id: IDType, **otherData):
+async def resolve_reference(cls, info: ApplicationInfo, id: IDType, **otherData):
     _id = IDType(id) if isinstance(id, str) else id
     return None if id is None else cls(id=_id, **otherData)
 
@@ -42,7 +43,7 @@ Technický základní interface pro všechny GraphQL objekty."""
 class BaseGQLModel:
     
     @classmethod
-    def getLoader(cls, info: strawberry.types.Info):
+    def getLoader(cls, info: ApplicationInfo):
         """Method that should be implemented in subclasses to provide a data loader."""
         raise NotImplementedError("Subclasses must implement getLoader method.")
     
@@ -57,7 +58,7 @@ class BaseGQLModel:
         return instance
 
     @classmethod
-    async def load_with_loader(cls, info: strawberry.types.Info, id: uuid.UUID):
+    async def load_with_loader(cls, info: ApplicationInfo, id: uuid.UUID):
         """
         Loads an entity by its ID using the corresponding data loader.
         
@@ -74,7 +75,7 @@ class BaseGQLModel:
     
     @classmethod
     # def resolve_reference(cls, info: strawberry.types.Info, id: uuid.UUID, **otherdata):
-    async def resolve_reference(cls, info: strawberry.types.Info, id: uuid.UUID):
+    async def resolve_reference(cls, info: ApplicationInfo, id: uuid.UUID):
         """
         Resolves a reference to this entity by its ID.
         
@@ -131,8 +132,8 @@ Reference na RBAC objekt, který řídí oprávnění.""",
 Uživatel, který vytvořil tuto entitu.""",
         permission_classes=[OnlyForAuthentized]
     )
-    async def createdby(self, info: strawberry.types.Info) -> typing.Optional["UserGQLModel"]:
-        from .userGQLModel import UserGQLModel
+    async def createdby(self, info: ApplicationInfo) -> typing.Optional["UserGQLModel"]:
+        from .Domain_UG.UserGQLModel import UserGQLModel
         return None if self.createdby_id is None else await UserGQLModel.load_with_loader(info=info, id=self.createdby_id)
 
     @strawberry.field(
@@ -140,8 +141,8 @@ Uživatel, který vytvořil tuto entitu.""",
 Uživatel, který naposledy upravil tuto entitu.""",
         permission_classes=[OnlyForAuthentized]
     )
-    async def changedby(self, info: strawberry.types.Info) -> typing.Optional["UserGQLModel"]:
-        from .userGQLModel import UserGQLModel
+    async def changedby(self, info: ApplicationInfo) -> typing.Optional["UserGQLModel"]:
+        from .Domain_UG.UserGQLModel import UserGQLModel
         return None if self.changedby_id is None else await UserGQLModel.load_with_loader(info=info, id=self.changedby_id)
 
     @strawberry.field(
@@ -149,7 +150,7 @@ Uživatel, který naposledy upravil tuto entitu.""",
 RBAC objekt spojený s touto entitou.""",
         permission_classes=[OnlyForAuthentized]
     )
-    async def rbacobject(self, info: strawberry.types.Info) -> typing.Optional["RBACObjectGQLModel"]:
-        from .RBACObjectGQLModel import RBACObjectGQLModel
+    async def rbacobject(self, info: ApplicationInfo) -> typing.Optional["RBACObjectGQLModel"]:
+        from .Domain_UG.RBACObjectGQLModel import RBACObjectGQLModel
         # print(f"resolving rbacobject {self.rbacobject_id}")
         return None if self.rbacobject_id is None else await RBACObjectGQLModel.resolve_reference(info=info, id=self.rbacobject_id)

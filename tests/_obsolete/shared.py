@@ -31,7 +31,7 @@ async def prepare_in_memory_sqllite():
 
     return async_session_maker
 
-from src.DBFeeder import get_demodata
+from src.DBDefinitions.seed import get_demodata
 
 async def prepare_demodata(async_session_maker):
     data = get_demodata()

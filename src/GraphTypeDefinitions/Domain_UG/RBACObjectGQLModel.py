@@ -14,11 +14,8 @@ from uoishelpers.resolvers import (
     PageResolver,
     VectorResolver,
 
-    Insert,
     InsertError,
-    Update,
     UpdateError,
-    Delete,
     DeleteError
 )
 from uoishelpers.gqlpermissions.LoadDataExtension import LoadDataExtension

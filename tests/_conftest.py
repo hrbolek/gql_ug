@@ -44,7 +44,7 @@ def DBModels():
         RoleTypeListModel
         ]
 
-from src.DBFeeder import get_demodata
+from src.DBDefinitions.seed import get_demodata
 @pytest.fixture(scope=serversTestscope)
 def DemoData():
     return get_demodata()
@@ -55,7 +55,7 @@ async def Async_Session_Maker(DBModels):
     from sqlalchemy.ext.asyncio import create_async_engine
     from sqlalchemy.ext.asyncio import AsyncSession
     from sqlalchemy.orm import sessionmaker
-    from src.DBDefinitions import BaseModel
+    from src.DBDefinitions import BaseDBModel as BaseModel
     asyncEngine = create_async_engine("sqlite+aiosqlite:///:memory:")
     # asyncEngine = create_async_engine("sqlite+aiosqlite:///data.sqlite")
     async with asyncEngine.begin() as conn:

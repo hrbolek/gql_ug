@@ -17,9 +17,7 @@ from uoishelpers.resolvers import (
     PageResolver,
 
     InsertError,
-    Insert,
     UpdateError,
-    Update,
     DeleteError,
     Delete
 )

@@ -18,11 +18,8 @@ from uoishelpers.resolvers import (
     PageResolver,
     VectorResolver,
 
-    Insert,
     InsertError,
-    Update,
     UpdateError,
-    Delete,
     DeleteError
 )
 

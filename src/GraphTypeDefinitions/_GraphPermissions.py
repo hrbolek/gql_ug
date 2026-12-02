@@ -6,6 +6,7 @@ from uuid import UUID
 from functools import cached_property
 
 import os
+from src.GraphTypeDefinitions.ApplicationInfo import ApplicationInfo
 
 isDEMO = os.getenv("DEMO", None) in ["True", "true"]
 
@@ -288,7 +289,7 @@ class OnlyForAuthentized(strawberry.permission.BasePermission):
     message = "User is not authenticated"
 
     async def has_permission(
-        self, source, info: strawberry.types.Info, **kwargs
+        self, source, info: ApplicationInfo, **kwargs
     ) -> bool:
         if self.isDEMO:
             # print("DEMO Enabled, not for production")
@@ -340,10 +341,10 @@ class RBACPermission(strawberry.permission.BasePermission):
     #     return result
 
     @classmethod
-    async def getAllRoles(cls, info: strawberry.types.Info):
+    async def getAllRoles(cls, info: ApplicationInfo):
         if cls._allRoles is not None:
             return cls._allRoles
-        from ..DBDefinitions import RoleTypeModel, startEngine
+        from src.DBDefinitions import RoleTypeModel, startEngine
         from ..Dataloaders import getLoadersFromInfo
         loader = getLoadersFromInfo(info).RoleTypeModel
         roles = await loader.page(limit=1000)
@@ -355,8 +356,8 @@ class RBACPermission(strawberry.permission.BasePermission):
         logging.info(f"loaded all roles {result}")
         return result
 
-    async def getUserRoles(self, info: strawberry.types.Info):
-        from .roleGQLModel import RoleGQLModel
+    async def getUserRoles(self, info: ApplicationInfo):
+        from .Domain_UG.RoleGQLModel import RoleGQLModel
         user = getUserFromInfo(info)
         userroles = user.get("roles")
         print(f"getUserRoles user {user} roles {userroles}")
@@ -393,9 +394,9 @@ class RBACPermission(strawberry.permission.BasePermission):
         return userroles
         
 
-    async def getRoles_(self, rbacobject: Any, info: strawberry.types.Info): 
+    async def getRoles_(self, rbacobject: Any, info: ApplicationInfo): 
         "returns roles related to source"
-        from .RBACObjectGQLModel import RBACObjectGQLModel
+        from .Domain_UG.RBACObjectGQLModel import RBACObjectGQLModel
         # assert hasattr(source, "rbacobject"), f"missing rbacobject on {source}"
         
         # rbacobject = source.rbacobject
@@ -410,9 +411,9 @@ class RBACPermission(strawberry.permission.BasePermission):
         authorizedroles = await RBACObjectGQLModel.resolve_roles(info=info, id=rbacobject)           
         return authorizedroles
     
-    async def getActiveRoles(self, rbacobject: Any, info: strawberry.types.Info):
+    async def getActiveRoles(self, rbacobject: Any, info: ApplicationInfo):
         "returns roles related to source which has logged user"
-        from .RBACObjectGQLModel import RBACObjectGQLModel
+        from .Domain_UG.RBACObjectGQLModel import RBACObjectGQLModel
         
         authorizedroles = await RBACObjectGQLModel.resolve_roles(info=info, id=rbacobject)           
 
@@ -422,7 +423,7 @@ class RBACPermission(strawberry.permission.BasePermission):
         usersrole = [r for r in authorizedroles if (r["user_id"] == user_id)]
         return usersrole
     
-    async def testIsAdmin(self, info: strawberry.types.Info, adminRoleNames=["administrátor"]):
+    async def testIsAdmin(self, info: ApplicationInfo, adminRoleNames=["administrátor"]):
         assert len(adminRoleNames) > 0, "as adminRoleNames is empty, this always fails"
         userRoles = await self.getUserRoles(info)
         print(f"testIsAdmin userRoles {userRoles}")
@@ -430,13 +431,13 @@ class RBACPermission(strawberry.permission.BasePermission):
         # isAdmin = next(adminRoles, None) is not None
         return next(adminRoles, None)
     
-    async def testIsAllowed(self, info: strawberry.types.Info, rbacobject, allowedRolesNames = []):
+    async def testIsAllowed(self, info: ApplicationInfo, rbacobject, allowedRolesNames = []):
         assert len(allowedRolesNames) > 0, "as allowedRolesNames is empty, this always fails"
         relatedRoles = await self.getActiveRoles(rbacobject, info)
         allowedRoles = filter(lambda role: role["roletype"]["name"] in allowedRolesNames, relatedRoles)
         return next(allowedRoles, None)
 
-    async def resolveUserRole(self, info: strawberry.types.Info, rbacobject, adminRoleNames=["administrátor"], allowedRoleNames = []):
+    async def resolveUserRole(self, info: ApplicationInfo, rbacobject, adminRoleNames=["administrátor"], allowedRoleNames = []):
         "test if logged user has appropriate global role (without relation to rbacobject) or appropriate role related to rbacobject"
         if len(adminRoleNames) > 0:
             adminRole = await self.testIsAdmin(info, adminRoleNames=adminRoleNames)
@@ -456,7 +457,7 @@ class RBACPermission(strawberry.permission.BasePermission):
 
 class OnlyForAdmins(RBACPermission):
     message = "User is not allowed create new role category"
-    async def has_permission(self, source, info: strawberry.types.Info, **kwargs) -> bool:
+    async def has_permission(self, source, info: ApplicationInfo, **kwargs) -> bool:
         adminRoleNames = ["administrátor"]
         adminrole = await self.testIsAdmin(info, adminRoleNames=adminRoleNames)
         
@@ -519,7 +520,7 @@ class OnlyForAdmins(RBACPermission):
 def RoleBasedPermission(roles: str = ""):
     roleIdsNeeded = None
         
-    async def updateRoleIdsNeeded(info: strawberry.types.Info):
+    async def updateRoleIdsNeeded(info: ApplicationInfo):
         nonlocal roleIdsNeeded
         if roleIdsNeeded is None:
             allroles = await RBACPermission.getAllRoles(info=info)
@@ -536,7 +537,7 @@ def RoleBasedPermission(roles: str = ""):
             return self.defaultResult
         
         async def has_permission(
-                self, source: Any, info: strawberry.types.Info, **kwargs: Any
+                self, source: Any, info: ApplicationInfo, **kwargs: Any
             # self, source, info: strawberry.types.Info, **kwargs
             # self, source, **kwargs
         ) -> bool:

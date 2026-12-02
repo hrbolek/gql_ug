@@ -5,10 +5,11 @@ import typing
 
 import strawberry.types
 from .BaseGQLModel import IDType
+from src.GraphTypeDefinitions.ApplicationInfo import ApplicationInfo
 
-UserGQLModel = typing.Annotated["UserGQLModel", strawberry.lazy(".userGQLModel")]
-GroupGQLModel = typing.Annotated["GroupGQLModel", strawberry.lazy(".groupGQLModel")]
-RBACObjectGQLModel = typing.Annotated["RBACObjectGQLModel", strawberry.lazy(".RBACObjectGQLModel")]
+UserGQLModel = typing.Annotated["UserGQLModel", strawberry.lazy(".Domain_UG.UserGQLModel")]
+GroupGQLModel = typing.Annotated["GroupGQLModel", strawberry.lazy(".Domain_UG.GroupGQLModel")]
+RBACObjectGQLModel = typing.Annotated["RBACObjectGQLModel", strawberry.lazy(".Domain_UG.RBACObjectGQLModel")]
 from ._GraphPermissions import RoleBasedPermission, OnlyForAuthentized
 from ..Dataloaders import getUserFromInfo
 
@@ -26,12 +27,12 @@ def resolve_field(*, self, field_name):
 def resolve_id(self) -> IDType:
     return resolve_field(self=self, field_name="id")
 
-def default_resolver(self, info: strawberry.types.Info) -> str:
+def default_resolver(self, info: ApplicationInfo) -> str:
     # print("default_resolver")
     return resolve_field(self=self, field_name=info.field_name)
 
 from strawberry.types.base import StrawberryList, StrawberryOptional
-def resolveResultType(info: strawberry.types.Info):
+def resolveResultType(info: ApplicationInfo):
     return_type = info.return_type
     if (return_type.__class__.__name__ == "StrawberryOptional"):
         return_type = return_type.of_type
@@ -53,7 +54,7 @@ def default_scalar_resolver(*, fkey_field_name):
             executor = return_type.resolve_reference
             cache["executor"] = executor
         return executor
-    async def result(self, info: strawberry.types.Info):
+    async def result(self, info: ApplicationInfo):
         value = resolve_field(self=self, field_name=fkey_field_name)
         executor = getexecutor(info=info)
         gql_value = await executor(info=info, id=value)
@@ -142,33 +143,33 @@ def resolve_created(self) -> typing.Optional[datetime.datetime]:
     return resolve_field(self=self, field_name="created")
 
 async def resolve_user(info, user_id):
-    from .userGQLModel import UserGQLModel
+    from .Domain_UG.UserGQLModel import UserGQLModel
     result = None if user_id is None else await UserGQLModel.resolve_reference(info, user_id)
     return result
     
 @strawberry.field(
     description="""Who created entity""",
     permission_classes=[OnlyForAuthentized])
-async def resolve_createdby(self, info: strawberry.types.Info) -> typing.Optional["UserGQLModel"]:
+async def resolve_createdby(self, info: ApplicationInfo) -> typing.Optional["UserGQLModel"]:
     createdby = resolve_field(self=self, field_name="createdby")
     return await resolve_user(info, createdby)
 
 @strawberry.field(
     description="""Who made last change""",
     permission_classes=[OnlyForAuthentized])
-async def resolve_changedby(self, info: strawberry.types.Info) -> typing.Optional["UserGQLModel"]:
+async def resolve_changedby(self, info: ApplicationInfo) -> typing.Optional["UserGQLModel"]:
     changedby = resolve_field(self=self, field_name="changedby")
     return await resolve_user(info, changedby)
 
 @strawberry.field(description="""Role based access control object""")
 async def resolve_rbacobject(self) -> typing.Optional[RBACObjectGQLModel]:
-    from .RBACObjectGQLModel import RBACObjectGQLModel
+    from .Domain_UG.RBACObjectGQLModel import RBACObjectGQLModel
     rbacobject = resolve_field(self=self, field_name="rbacobject")
     result = None if rbacobject is None else await RBACObjectGQLModel.resolve_reference(rbacobject)
     return result
 
 
-async def encapsulateUpdate(info: strawberry.types.Info, loader, entity, result):
+async def encapsulateUpdate(info: ApplicationInfo, loader, entity, result):
     user = getUserFromInfo(info)
     entity.changedby = user["id"]
 
@@ -176,7 +177,7 @@ async def encapsulateUpdate(info: strawberry.types.Info, loader, entity, result)
     result.msg = "fail" if row is None else "ok"
     return result
 
-async def encapsulateInsert(info: strawberry.types.Info, loader, entity, result):
+async def encapsulateInsert(info: ApplicationInfo, loader, entity, result):
     user = getUserFromInfo(info)
     entity.createdby = user["id"]
     
@@ -187,7 +188,7 @@ async def encapsulateInsert(info: strawberry.types.Info, loader, entity, result)
 
 import sqlalchemy.exc
 
-async def encapsulateDelete(info: strawberry.types.Info, loader, id, result):
+async def encapsulateDelete(info: ApplicationInfo, loader, id, result):
     # try:
     #     await loader.delete(id)
     # except sqlalchemy.exc.IntegrityError as e:

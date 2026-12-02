@@ -1,43 +1,36 @@
+import os
+
 import sqlalchemy
-
-import logging
-# Set up logging to see the queries
-# logging.basicConfig()
-# logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
-
-
-from .BaseModel import BaseModel
-
-from .UserModel import UserModel
-from .UserTypeModel import UserTypeModel
-from .MembershipModel import MembershipModel
-from .GroupModel import (
-    GroupModel,
-    # GroupTypeModel,
-    # GroupCategoryModel,
-    createGroupPaths
-    )
-from .GroupTypeModel import GroupTypeModel
-from .GroupCategoryModel import GroupCategoryModel
-from .RoleModel import RoleModel
-from .RoleTypeModel import RoleTypeModel
-# from .RoleCategoryModel import RoleCategoryModel
-from .RoleTypeListModel import RoleTypeListModel, RoleTypeListNameModel
-
-from .StateTransitionModel import StateTransitionModel
-from .StateMachineModel import StateMachineModel
-from .StateMachineTypeModel import StateMachineTypeModel
-from .StateMachineCategoryModel import StateMachineCategoryModel
-from .StateModel import StateModel
-
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.ext.asyncio import create_async_engine
+from .BaseModel import BaseDBModel, BaseModel, IDType, UUIDColumn, UUIDFKey
+from .Domain_UG import (
+    GroupCategoryModel,
+    GroupModel,
+    GroupTypeModel,
+    MembershipModel,
+    RoleCategoryModel,
+    RoleModel,
+    RoleTypeListModel,
+    RoleTypeListNameModel,
+    RoleTypeModel,
+    UserModel,
+    UserTypeModel,
+    createGroupPaths,
+)
+from .Domain_State import (
+    StateMachineCategoryModel,
+    StateMachineModel,
+    StateMachineTypeModel,
+    StateModel,
+    StateTransitionModel,
+)
 
 
 dbInitIsDone = False
+
 
 def startSyncEngine(connectionstring=None) -> Session:
     if connectionstring is None:
@@ -49,40 +42,36 @@ def startSyncEngine(connectionstring=None) -> Session:
 
 
 async def startEngine(connectionstring=None, makeDrop=False, makeUp=True) -> AsyncSession:
+    """Provede nezbytne ukony a vrati asynchronni SessionMaker"""
     if connectionstring is None:
         connectionstring = ComposeConnectionString()
     global dbInitIsDone
-    """Provede nezbytne ukony a vrati asynchronni SessionMaker"""
+
     asyncEngine = create_async_engine(
-        connectionstring, 
-        pool_pre_ping=True, 
+        connectionstring,
+        pool_pre_ping=True,
         pool_size=10,
         max_overflow=10,
-        # echo=True
     )
-    # pool_size=20, max_overflow=10, pool_recycle=60) #pool_pre_ping=True, pool_recycle=3600
 
     async with asyncEngine.begin() as conn:
         if makeDrop:
-            await conn.run_sync(BaseModel.metadata.drop_all)
-            print("BaseModel.metadata.drop_all finished")
+            await conn.run_sync(BaseDBModel.metadata.drop_all)
+            print("BaseDBModel.metadata.drop_all finished")
         if makeUp:
             try:
-                await conn.run_sync(BaseModel.metadata.create_all)
-                print("BaseModel.metadata.create_all finished")
+                await conn.run_sync(BaseDBModel.metadata.create_all)
+                print("BaseDBModel.metadata.create_all finished")
             except sqlalchemy.exc.NoReferencedTableError as e:
                 print(e)
                 print("Unable automaticaly create tables")
                 return None
     dbInitIsDone = True
-    
+
     async_sessionMaker = sessionmaker(
         asyncEngine, expire_on_commit=False, class_=AsyncSession
     )
     return async_sessionMaker
-
-
-import os
 
 
 def ComposeConnectionString():
@@ -99,3 +88,17 @@ def ComposeConnectionString():
     connectionstring = os.environ.get("CONNECTION_STRING", connectionstring)
 
     return connectionstring
+
+
+__all__ = [
+    'BaseDBModel', 'BaseModel', 'IDType', 'UUIDColumn', 'UUIDFKey',
+    'UserModel', 'UserTypeModel',
+    'GroupModel', 'GroupTypeModel', 'GroupCategoryModel',
+    'MembershipModel',
+    'RoleModel', 'RoleTypeModel', 'RoleCategoryModel',
+    'RoleTypeListModel', 'RoleTypeListNameModel',
+    'StateModel', 'StateMachineModel', 'StateMachineTypeModel',
+    'StateMachineCategoryModel', 'StateTransitionModel',
+    'createGroupPaths',
+    'startEngine', 'startSyncEngine', 'ComposeConnectionString',
+]

@@ -1,5 +1,6 @@
 import uuid
 import strawberry
+from src.GraphTypeDefinitions.ApplicationInfo import ApplicationInfo
 
 def _convert(info, value):
     if hasattr(value, "intoModel"):
@@ -8,7 +9,7 @@ def _convert(info, value):
         return [_convert(info, v) for v in value]
     return value
 
-def intoModel(self, info: strawberry.types.Info):
+def intoModel(self, info: ApplicationInfo):
     loader = self.getLoader(info=info)
     model = loader.getModel()
     instance = model()
@@ -24,12 +25,12 @@ class InputModelMixin:
     Subclasses must implement getLoader().
     """
     @classmethod
-    def getLoader(cls, info: strawberry.types.Info):
+    def getLoader(cls, info: ApplicationInfo):
         raise NotImplementedError(
             f"Class {cls.__name__} must implement getLoader()."
         )
 
-    def intoModel(self, info: strawberry.types.Info):
+    def intoModel(self, info: ApplicationInfo):
         loader = self.getLoader(info)
         model_cls = loader.getModel()
         instance = model_cls()

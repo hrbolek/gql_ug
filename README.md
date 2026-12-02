@@ -59,6 +59,55 @@ query {
 }
 ```
 
+## Project layout
+
+The project follows the layered structure of the `gql_evolution_2026` reference project:
+
+```text
+src/
+  common/
+    protocols.py            # Protocol contracts decoupling GQL from DB layer
+
+  DBDefinitions/
+    BaseModel.py            # BaseDBModel (alias BaseModel), UUIDColumn, UUIDFKey
+    runtime.py              # DatabaseRuntime / DatabaseSettings (process-wide engine)
+    seed.py                 # get_demodata, initDB, init_database_data, backupDB
+    Domain_UG/              # User, UserType, Group, GroupType, GroupCategory,
+                            # Membership, Role, RoleType, RoleCategory, RoleTypeList
+    Domain_State/           # State, StateMachine, StateMachineType,
+                            # StateMachineCategory, StateTransition
+
+  Dataloaders/
+    __init__.py             # explicit LoaderMap + createLoadersContext
+
+  ServiceDefinitions/
+    BaseService.py          # BaseService, ExecuteServiceMethod, CreateErrorCallback
+    ServiceContext.py       # ServiceContext, ServiceRegistry, SERVICES
+    Domain_UG/              # UserService, GroupService, GroupTypeService,
+                            # MembershipService, RoleService, RoleTypeService,
+                            # RoleTypeListService
+    Domain_State/           # StateService, StateMachineService, StateTransitionService
+
+  GraphTypeDefinitions/
+    ApplicationInfo.py      # strawberry.Info with ServiceCtx/loaders accessors
+    GraphQLContext.py       # dict-like Strawberry BaseContext
+    SessionCommitExtension.py
+    default_resolver.py
+    schema_factory.py       # create_schema / create_readonly_schema
+    schema.py               # schema, readonlyschema
+    UGWhoAmIExtension.py    # UG specific WhoAmI extension (kept as-is)
+    BaseGQLModel.py, NamedGQLModel.py, _GraphPermissions.py, _GraphResolvers.py
+    Domain_UG/              # UserGQLModel, GroupGQLModel, GroupTypeGQLModel,
+                            # MembershipGQLModel, RoleGQLModel, RoleTypeGQLModel,
+                            # RoleTypeListGQLModel, RBACObjectGQLModel
+    Domain_State/           # StateGQLModel, StateMachineGQLModel,
+                            # StateTransitionGQLModel
+```
+
+Domain packages expose `Query_Domain_*` / `Mutation_Domain_*` interfaces which are
+composed into the root `Query` / `Mutation` in `GraphTypeDefinitions/query.py`
+and `GraphTypeDefinitions/mutation.py`.
+
 ## Environment variables
 
 ### DB related variables
@@ -78,6 +127,7 @@ query {
 
 ### 
 - DEMO=true
+- PROFILING=true (optional, enables `ProfilingExtension`; keep it off in tests)
 
 
 ### graphQL description rules
