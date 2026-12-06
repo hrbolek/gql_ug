@@ -1,4 +1,4 @@
-**/__pycache__
+﻿**/__pycache__
 **/.classpath
 **/.dockerignore
 **/.env
@@ -25,3 +25,8 @@
 **/values.dev.yaml
 README.md
 .venv
+# Datove soubory se do image nekopiruji.
+# systemdata.min.json se prida v Dockerfile z build contextu _uois-1.
+systemdata*.json
+!systemdata.min.json
+

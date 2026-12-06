@@ -45,9 +45,15 @@ class UGWhoAmIExtension(WhoAmIExtension):
     other subgraphs can query UG through the same authenticated channel.
     """
 
-    def __init__(self, execution_context):
-        JWTPUBLICKEYURL = os.environ.get("JWTPUBLICKEYURL", "http://localhost:8000/oauth/publickey")
-        JWTRESOLVEUSERPATHURL = os.environ.get("JWTRESOLVEUSERPATHURL", "http://localhost:8000/oauth/userinfo")
+    def __init__(self, *, execution_context=None):
+        """Create the extension.
+
+        Strawberry instantiates extensions without arguments and assigns
+        ``execution_context`` afterwards (see ``Schema.execute``). The keyword
+        argument is accepted for compatibility with both the old positional
+        signature and the current keyword-only one.
+        """
+        self.execution_context = execution_context
         self.sentinel = createAuthentizationSentinel(
             queriesWOAuthentization=[],
             JWTPUBLICKEY=JWTPUBLICKEYURL,

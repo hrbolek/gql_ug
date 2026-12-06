@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../gql_evolution_2026"
+		},
+		{
+			"path": "../gql_projects"
+		},
+		{
+			"path": "../gql_granting"
+		},
+		{
+			"path": "../gql_office"
+		}
+	],
+    "settings": {}
+}
